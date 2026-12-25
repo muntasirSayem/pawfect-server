@@ -26,6 +26,7 @@ async function run() {
         await client.connect();
         const db = client.db("pawfect");
         const petsCollection = db.collection("pets");
+        const adoptionRequestsCollection = db.collection("adoptionRequests");
         await client.db("admin").command({ ping: 1 });
 
         // add a new pet
@@ -47,6 +48,13 @@ async function run() {
             const pet = await petsCollection.findOne({ _id: new ObjectId(id) });
             res.send(pet);
         });
+
+        // add adoption request
+        app.post("/adoption-requests", async (req, res)=>{
+             const requestData = req.body;
+             const result = await adoptionRequestsCollection.insertOne(requestData);
+             res.send(result);
+        })
 
         app.listen(port, () => {
             console.log(`Server running on port ${port}`);
