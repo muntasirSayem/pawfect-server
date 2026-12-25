@@ -4,7 +4,7 @@ const express = require("express");
 
 const cors = require("cors");
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 const app = express();
 app.use(cors());
@@ -40,6 +40,12 @@ async function run() {
         app.get("/all-pets", async (req, res) => {
             const result = await petsCollection.find().toArray();
             res.send(result);
+        });
+        // get a pet by id
+        app.get("/all-pets/:id", async (req, res) => {
+            const id = req.params.id;
+            const pet = await petsCollection.findOne({ _id: new ObjectId(id) });
+            res.send(pet);
         });
 
         app.listen(port, () => {
