@@ -62,9 +62,21 @@ async function run() {
         // add adoption request
         app.post("/adoption-requests", async (req, res) => {
             const requestData = req.body;
+
+            const existingRequest = await adoptionRequestsCollection.findOne({
+                email: requestData.email,
+                petId: requestData.petId,
+            });
+
+            if (existingRequest) {
+                return res.status(409).send({
+                    message: "You have already requested this pet!",
+                });
+            }
+
             const result = await adoptionRequestsCollection.insertOne(requestData);
             res.send(result);
-        })
+        });
 
         app.listen(port, () => {
             console.log(`Server running on port ${port}`);
