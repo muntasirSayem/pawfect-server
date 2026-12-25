@@ -78,9 +78,32 @@ async function run() {
             res.send(result);
         });
 
+        // get adoption requests by userId
+        app.get("/adoption-requests/user/:userId", async (req, res) => {
+            const userId = req.params.userId;
+
+            const result = await adoptionRequestsCollection
+                .find({ userId })
+                .toArray();
+
+            res.send(result);
+        });
+
+        // cancel adoption request
+        app.delete("/adoption-requests/:id", async (req, res) => {
+            const id = req.params.id;
+
+            const result = await adoptionRequestsCollection.deleteOne({
+                _id: new ObjectId(id),
+            });
+
+            res.send(result);
+        });
+
         app.listen(port, () => {
             console.log(`Server running on port ${port}`);
         });
+
 
     } finally {
         // console.log(error);
