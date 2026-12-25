@@ -31,10 +31,20 @@ async function run() {
 
         // add a new pet
         app.post("/all-pets", async (req, res) => {
-            const petData = req.body;
+            const pet = req.body;
 
-            const result = await petsCollection.insertOne(petData);
+            const existingPet = await petsCollection.findOne({
+                petName: { $regex: `^${pet.petName}$`, $options: "i" },
+                ownerEmail: pet.ownerEmail,
+            });
 
+            if (existingPet) {
+                return res.status(409).send({
+                    message: "You have already added this pet!",
+                });
+            }
+
+            const result = await petsCollection.insertOne(pet);
             res.send(result);
         });
         // get all pets
@@ -50,10 +60,10 @@ async function run() {
         });
 
         // add adoption request
-        app.post("/adoption-requests", async (req, res)=>{
-             const requestData = req.body;
-             const result = await adoptionRequestsCollection.insertOne(requestData);
-             res.send(result);
+        app.post("/adoption-requests", async (req, res) => {
+            const requestData = req.body;
+            const result = await adoptionRequestsCollection.insertOne(requestData);
+            res.send(result);
         })
 
         app.listen(port, () => {
