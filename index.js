@@ -1,9 +1,14 @@
 require("dotenv").config();
 
 const express = require("express");
+
+const cors = require("cors");
+
 const { MongoClient, ServerApiVersion } = require("mongodb");
 
 const app = express();
+app.use(cors());
+app.use(express.json())
 const port = process.env.PORT;
 
 const uri = process.env.MONGODB_URI;
@@ -19,17 +24,29 @@ const client = new MongoClient(uri, {
 async function run() {
     try {
         await client.connect();
+        const db = client.db("pawfect");
+        const petsCollection = db.collection("pets");
         await client.db("admin").command({ ping: 1 });
-        console.log("MongoDB Connected Successfully!");
 
+        // add a new pet
+        app.post("/all-pets", async (req, res) => {
+            const petData = req.body;
 
+            const result = await petsCollection.insertOne(petData);
 
-        
+            res.send(result);
+        });
+        // get all pets
+        app.get("/all-pets", async (req, res) => {
+            const result = await petsCollection.find().toArray();
+            res.send(result);
+        });
+
         app.listen(port, () => {
             console.log(`Server running on port ${port}`);
         });
 
-    } catch (error) {
+    } finally {
         // console.log(error);
     }
 }
