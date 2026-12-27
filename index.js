@@ -59,6 +59,50 @@ async function run() {
             res.send(pet);
         });
 
+        // get pets by owner email
+        app.get("/all-pets/user/:email", async (req, res) => {
+            const email = req.params.email;
+
+            const result = await petsCollection
+                .find({ ownerEmail: email })
+                .toArray();
+
+            res.send(result);
+        });
+        // get adoption requests by pet id
+        app.get("/adoption-requests/pet/:petId", async (req, res) => {
+            const petId = req.params.petId;
+
+            const result = await adoptionRequestsCollection
+                .find({ petId })
+                .toArray();
+
+            res.send(result);
+        });
+        // Update adoption request status (Approve / Reject)
+        app.patch("/adoption-requests/:id", async (req, res) => {
+            const id = req.params.id;
+            const { status } = req.body;
+
+            const result = await adoptionRequestsCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: { status } }
+            );
+
+            res.send(result);
+        });
+
+        // get adoption requests by userId
+        app.get("/adoption-requests/user/:userId", async (req, res) => {
+            const userId = req.params.userId;
+
+            const result = await adoptionRequestsCollection
+                .find({ userId })
+                .toArray();
+
+            res.send(result);
+        });
+
         // add adoption request
         app.post("/adoption-requests", async (req, res) => {
             const requestData = req.body;
@@ -78,16 +122,6 @@ async function run() {
             res.send(result);
         });
 
-        // get adoption requests by userId
-        app.get("/adoption-requests/user/:userId", async (req, res) => {
-            const userId = req.params.userId;
-
-            const result = await adoptionRequestsCollection
-                .find({ userId })
-                .toArray();
-
-            res.send(result);
-        });
 
         // cancel adoption request
         app.delete("/adoption-requests/:id", async (req, res) => {
