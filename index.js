@@ -122,6 +122,19 @@ async function run() {
             res.send(result);
         });
 
+        // Update pet details
+        app.patch("/all-pets/:id", async (req, res) => {
+            const id = req.params.id;
+            const updatedPet = req.body;
+
+            const result = await petsCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: updatedPet }
+            );
+
+            res.send(result);
+        });
+
 
         // cancel adoption request
         app.delete("/adoption-requests/:id", async (req, res) => {
