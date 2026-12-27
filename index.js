@@ -168,6 +168,17 @@ async function run() {
             res.send(result);
         });
 
+        // Delete a pet
+        app.delete("/all-pets/:id", async (req, res) => {
+            const id = req.params.id;
+
+            const result = await petsCollection.deleteOne({
+                _id: new ObjectId(id),
+            });
+
+            res.send(result);
+        });
+
 
         // cancel adoption request
         app.delete("/adoption-requests/:id", async (req, res) => {
