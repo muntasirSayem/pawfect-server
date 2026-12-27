@@ -84,8 +84,41 @@ async function run() {
             const id = req.params.id;
             const { status } = req.body;
 
+            const request = await adoptionRequestsCollection.findOne({
+                _id: new ObjectId(id),
+            });
+
+            if (!request) {
+                return res.status(404).send({ message: "Request not found" });
+            }
+
+            if (status === "Approved") {
+                const alreadyApproved = await adoptionRequestsCollection.findOne({
+                    petId: request.petId,
+                    status: "Approved",
+                });
+
+                if (alreadyApproved) {
+                    return res.status(400).send({
+                        message: "Another request has already been approved",
+                    });
+                }
+
+                await adoptionRequestsCollection.updateMany(
+                    {
+                        petId: request.petId,
+                        _id: { $ne: new ObjectId(id) },
+                        status: { $in: ["Pending", null] },
+                    },
+                    { $set: { status: "Rejected" } }
+                );
+            }
+
             const result = await adoptionRequestsCollection.updateOne(
-                { _id: new ObjectId(id) },
+                {
+                    _id: new ObjectId(id),
+                    status: { $in: ["Pending", null] },
+                },
                 { $set: { status } }
             );
 
