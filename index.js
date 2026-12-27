@@ -44,6 +44,8 @@ async function run() {
                 });
             }
 
+            pet.status = "Available";
+
             const result = await petsCollection.insertOne(pet);
             res.send(result);
         });
@@ -96,6 +98,7 @@ async function run() {
                 const alreadyApproved = await adoptionRequestsCollection.findOne({
                     petId: request.petId,
                     status: "Approved",
+                    _id: { $ne: new ObjectId(id) },
                 });
 
                 if (alreadyApproved) {
@@ -111,6 +114,11 @@ async function run() {
                         status: { $in: ["Pending", null] },
                     },
                     { $set: { status: "Rejected" } }
+                );
+
+                await petsCollection.updateOne(
+                    { _id: new ObjectId(request.petId) },
+                    { $set: { status: "Adopted" } }
                 );
             }
 
@@ -139,6 +147,16 @@ async function run() {
         // add adoption request
         app.post("/adoption-requests", async (req, res) => {
             const requestData = req.body;
+
+            const pet = await petsCollection.findOne({
+                _id: new ObjectId(requestData.petId),
+            });
+
+            if (pet.ownerEmail === requestData.email) {
+                return res.status(403).send({
+                    message: "Pet owners cannot submit adoption requests for their own pets!",
+                });
+            }
 
             const existingRequest = await adoptionRequestsCollection.findOne({
                 email: requestData.email,
