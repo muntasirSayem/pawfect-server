@@ -60,6 +60,16 @@ async function run() {
             const pet = await petsCollection.findOne({ _id: new ObjectId(id) });
             res.send(pet);
         });
+        // Get pets for Featured Pets section
+        app.get("/featured-pets", async (req, res) => {
+            const result = await petsCollection
+                .find()
+                .sort({ _id: -1 })
+                .limit(6)
+                .toArray();
+
+            res.send(result);
+        });
 
         // get pets by owner email
         app.get("/all-pets/user/:email", async (req, res) => {
