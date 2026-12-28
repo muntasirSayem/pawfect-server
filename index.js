@@ -38,6 +38,7 @@ const verifyToken = async (req, res, next) => {
         if (!token) {
             return res.status(401).json({ message: "Unauthorized" });
         }
+        console.log(token);
 
         const { payload } = await jwtVerify(token, JWKS);
 
@@ -61,7 +62,7 @@ async function run() {
         await client.db("admin").command({ ping: 1 });
 
         // add a new pet
-        app.post("/all-pets", async (req, res) => {
+        app.post("/all-pets", verifyToken, async (req, res) => {
             const pet = req.body;
 
             const existingPet = await petsCollection.findOne({
@@ -79,6 +80,7 @@ async function run() {
 
             const result = await petsCollection.insertOne(pet);
             res.send(result);
+
         });
         // get all pets
         app.get("/all-pets", async (req, res) => {
@@ -124,7 +126,7 @@ async function run() {
             res.send(result);
         });
         // Update adoption request status (Approve / Reject)
-        app.patch("/adoption-requests/:id", async (req, res) => {
+        app.patch("/adoption-requests/:id", verifyToken, async (req, res) => {
             const id = req.params.id;
             const { status } = req.body;
 
@@ -187,7 +189,7 @@ async function run() {
         });
 
         // add adoption request
-        app.post("/adoption-requests", async (req, res) => {
+        app.post("/adoption-requests", verifyToken, async (req, res) => {
             const requestData = req.body;
 
             const pet = await petsCollection.findOne({
@@ -216,7 +218,7 @@ async function run() {
         });
 
         // Update pet details
-        app.patch("/all-pets/:id", async (req, res) => {
+        app.patch("/all-pets/:id", verifyToken, async (req, res) => {
             const id = req.params.id;
             const updatedPet = req.body;
 
@@ -229,7 +231,7 @@ async function run() {
         });
 
         // Delete a pet
-        app.delete("/all-pets/:id", async (req, res) => {
+        app.delete("/all-pets/:id", verifyToken, async (req, res) => {
             const id = req.params.id;
 
             const result = await petsCollection.deleteOne({
@@ -241,7 +243,7 @@ async function run() {
 
 
         // cancel adoption request
-        app.delete("/adoption-requests/:id", async (req, res) => {
+        app.delete("/adoption-requests/:id", verifyToken, async (req, res) => {
             const id = req.params.id;
 
             const result = await adoptionRequestsCollection.deleteOne({
@@ -274,6 +276,13 @@ async function run() {
             if (!pet) {
                 return res.status(404).json({
                     message: "Pet not found",
+                });
+            }
+            console.log("JWT User:", req.user);
+            console.log("Pet Owner:", pet.ownerEmail);
+            if (pet.ownerEmail === req.user.email) {
+                return res.status(403).json({
+                    message: "Pet owners cannot add their own pets to wishlist!",
                 });
             }
 
