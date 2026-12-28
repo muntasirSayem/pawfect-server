@@ -5,6 +5,7 @@ const express = require("express");
 const cors = require("cors");
 
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
+const { createRemoteJWKSet, jwtVerify } = require("jose-cjs");
 
 const app = express();
 app.use(cors());
@@ -20,6 +21,35 @@ const client = new MongoClient(uri, {
         deprecationErrors: true,
     }
 });
+
+// JWT Authentication
+const JWKS = createRemoteJWKSet(
+    new URL("http://localhost:3000/api/auth/jwks")
+);
+
+const verifyToken = async (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+        const token = authHeader.split(" ")[1];
+
+        if (!token) {
+            return res.status(401).json({ message: "Unauthorized" });
+        }
+
+        const { payload } = await jwtVerify(token, JWKS);
+
+        req.user = payload;
+
+        next();
+
+    } catch (error) {
+        return res.status(401).json({ message: error });
+    }
+}
+
 
 async function run() {
     try {
@@ -54,8 +84,8 @@ async function run() {
             const result = await petsCollection.find().toArray();
             res.send(result);
         });
-        // get a pet by id
-        app.get("/all-pets/:id", async (req, res) => {
+        // get pet details by id
+        app.get("/all-pets/:id", verifyToken, async (req, res) => {
             const id = req.params.id;
             const pet = await petsCollection.findOne({ _id: new ObjectId(id) });
             res.send(pet);
@@ -71,8 +101,8 @@ async function run() {
             res.send(result);
         });
 
-        // get pets by owner email
-        app.get("/all-pets/user/:email", async (req, res) => {
+        // get pets by owner email - My Listings
+        app.get("/all-pets/user/:email", verifyToken, async (req, res) => {
             const email = req.params.email;
 
             const result = await petsCollection
@@ -81,8 +111,9 @@ async function run() {
 
             res.send(result);
         });
-        // get adoption requests by pet id
-        app.get("/adoption-requests/pet/:petId", async (req, res) => {
+
+        // get adoption requests by pet id - Requests for one pet
+        app.get("/adoption-requests/pet/:petId", verifyToken, async (req, res) => {
             const petId = req.params.petId;
 
             const result = await adoptionRequestsCollection
@@ -143,8 +174,8 @@ async function run() {
             res.send(result);
         });
 
-        // get adoption requests by userId
-        app.get("/adoption-requests/user/:userId", async (req, res) => {
+        // get adoption requests by userId - My Requests
+        app.get("/adoption-requests/user/:userId", verifyToken, async (req, res) => {
             const userId = req.params.userId;
 
             const result = await adoptionRequestsCollection
