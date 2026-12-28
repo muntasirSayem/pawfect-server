@@ -57,6 +57,7 @@ async function run() {
         const db = client.db("pawfect");
         const petsCollection = db.collection("pets");
         const adoptionRequestsCollection = db.collection("adoptionRequests");
+        const wishlistCollection = db.collection("wishlist");
         await client.db("admin").command({ ping: 1 });
 
         // add a new pet
@@ -246,6 +247,66 @@ async function run() {
             const result = await adoptionRequestsCollection.deleteOne({
                 _id: new ObjectId(id),
             });
+
+            res.send(result);
+        });
+
+        // Add pet to wishlist
+        app.post("/wishlist", verifyToken, async (req, res) => {
+            const { petId } = req.body;
+            const userId = req.user.id;
+
+            const existingWishlist = await wishlistCollection.findOne({
+                userId,
+                petId,
+            });
+
+            if (existingWishlist) {
+                return res.status(409).json({
+                    message: "Pet already exists in wishlist",
+                });
+            }
+
+            const pet = await petsCollection.findOne({
+                _id: new ObjectId(petId),
+            });
+
+            if (!pet) {
+                return res.status(404).json({
+                    message: "Pet not found",
+                });
+            }
+
+            const result = await wishlistCollection.insertOne({
+                userId,
+                petId,
+                pet,
+                createdAt: new Date(),
+            });
+
+            res.status(201).json(result);
+        });
+
+        // Remove pet from wishlist
+        app.delete("/wishlist/:petId", verifyToken, async (req, res) => {
+            const { petId } = req.params;
+            const userId = req.user.id;
+
+            const result = await wishlistCollection.deleteOne({
+                userId,
+                petId,
+            });
+
+            res.send(result);
+        });
+
+        // Get logged-in user's wishlist
+        app.get("/wishlist", verifyToken, async (req, res) => {
+            const userId = req.user.id;
+
+            const result = await wishlistCollection
+                .find({ userId })
+                .toArray();
 
             res.send(result);
         });
