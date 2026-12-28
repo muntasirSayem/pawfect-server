@@ -24,7 +24,7 @@ const client = new MongoClient(uri, {
 
 // JWT Authentication
 const JWKS = createRemoteJWKSet(
-    new URL("http://localhost:3000/api/auth/jwks")
+    new URL("https://pawfect-snowy.vercel.app/api/auth/jwks")
 );
 
 const verifyToken = async (req, res, next) => {
@@ -38,7 +38,6 @@ const verifyToken = async (req, res, next) => {
         if (!token) {
             return res.status(401).json({ message: "Unauthorized" });
         }
-        console.log(token);
 
         const { payload } = await jwtVerify(token, JWKS);
 
@@ -278,8 +277,7 @@ async function run() {
                     message: "Pet not found",
                 });
             }
-            console.log("JWT User:", req.user);
-            console.log("Pet Owner:", pet.ownerEmail);
+
             if (pet.ownerEmail === req.user.email) {
                 return res.status(403).json({
                     message: "Pet owners cannot add their own pets to wishlist!",
