@@ -81,9 +81,48 @@ async function run() {
             res.send(result);
 
         });
-        // get all pets
+        // Get all pets with search, species filter and sorting
         app.get("/all-pets", async (req, res) => {
-            const result = await petsCollection.find().toArray();
+            const { search, species, sort } = req.query;
+
+            // MongoDB filter
+            const filter = {};
+
+            // Search pets by name
+            if (search) {
+                filter.petName = {
+                    $regex: search,
+                    $options: "i",
+                };
+            }
+
+            // Filter pets by species
+            if (species) {
+                filter.species = {
+                    $in: species.split(","),
+                };
+            }
+
+            // Sorting options
+            let sortOption = {};
+
+            if (sort === "name-asc") {
+                sortOption = { petName: 1 };
+            } else if (sort === "name-desc") {
+                sortOption = { petName: -1 };
+            } else if (sort === "fee-low") {
+                sortOption = { adoptionFee: 1 };
+            } else if (sort === "fee-high") {
+                sortOption = { adoptionFee: -1 };
+            } else {
+                sortOption = { _id: -1 };
+            }
+
+            const result = await petsCollection
+                .find(filter)
+                .sort(sortOption)
+                .toArray();
+
             res.send(result);
         });
         // get pet details by id
