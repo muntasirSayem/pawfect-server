@@ -126,7 +126,7 @@ async function run() {
             res.send(result);
         });
         // get pet details by id
-        app.get("/all-pets/:id", verifyToken, async (req, res) => {
+        app.get("/all-pets/:id", async (req, res) => {
             const id = req.params.id;
             const pet = await petsCollection.findOne({ _id: new ObjectId(id) });
             res.send(pet);
