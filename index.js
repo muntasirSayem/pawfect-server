@@ -317,6 +317,12 @@ async function run() {
                 });
             }
 
+            if (pet.status === "Adopted") {
+                return res.status(403).json({
+                    message: "This pet is already adopted.",
+                });
+            }
+
             if (pet.ownerEmail === req.user.email) {
                 return res.status(403).json({
                     message: "Pet owners cannot add their own pets to wishlist!",
